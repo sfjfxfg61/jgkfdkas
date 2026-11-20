@@ -1,0 +1,4 @@
+aiogram>=3.13,<4
+supabase>=2.5
+aiohttp>=3.9
+tzdata
