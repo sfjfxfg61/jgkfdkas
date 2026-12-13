@@ -21,6 +21,7 @@ MSG_MAX = 1000                                   # characters per message left f
 COMPOSE_TTL = 900                                # seconds the "write your message" state lives
 _compose: dict[int, tuple[int, float]] = {}      # user id -> (profile id, expires at)
 _MSG_RE = r"(?<!\w)u(\d+) p(\d+)(?!\w)"          # routing tag printed on the admin's message card
+_MSG_FILTER_RE = r"(?s).*" + _MSG_RE                  # F.regexp() anchors at the start; the tag sits at the END of the card
 
 
 def _is_admin(uid: int) -> bool:
@@ -188,10 +189,13 @@ async def deliver_message(bot: Bot, u: dict, pid: int, text: str):
 
 
 # ---------------- admin: answer a message (reply to its card) ----------------
-@router.message(F.from_user.id == config.ADMIN_ID, F.text, F.reply_to_message.text.regexp(_MSG_RE))
+@router.message(F.from_user.id == config.ADMIN_ID, F.text, F.reply_to_message.text.regexp(_MSG_FILTER_RE))
 async def admin_reply(m: Message, bot: Bot):
-    mt = re.search(_MSG_RE, m.reply_to_message.text)
-    uid, pid = int(mt.group(1)), int(mt.group(2))
+    src = m.reply_to_message
+    if not src.from_user or src.from_user.id != bot.id:          # only cards written by this bot carry a trusted tag
+        return await m.reply("Reply to the bot's message card.")
+    mt = re.findall(_MSG_RE, src.text)[-1]                       # LAST tag = the real one; the user's text above it can't spoof routing
+    uid, pid = int(mt[0]), int(mt[1])
     u = await storage.get_user(uid)
     p = await storage.get_profile_any(pid)
     if not u or not p:
