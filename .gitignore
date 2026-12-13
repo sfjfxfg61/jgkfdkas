@@ -1,0 +1,19 @@
+# secrets: NEVER commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# runtime
+*.jsonl
+*.draining.*
+.DS_Store
+.idea/
+.vscode/
